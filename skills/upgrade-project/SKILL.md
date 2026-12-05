@@ -9,53 +9,6 @@ metadata:
 
 帮助评估或实施 JavaScript/TypeScript 项目的技术迁移、目标配置、项目规则和通用 workflow，同时避免把不相关的重构混入任务。先确认用户允许的操作范围和项目事实，再组合适用 references；只评估时不修改文件，允许执行时只做可验证的必要改动。
 
-## 任务路由与执行流程
-
-四类 references 可以组合使用。先确定任务模式和目标状态，再决定是否实施修改：
-
-```text
-用户请求
-    │
-    ▼
-确认任务模式与范围：只评估 / 执行修改
-    │
-    ▼
-检查项目事实、用户约束和未提交改动
-    │
-    ▼
-选择并读取 references（可以组合）
-    ├─ 技术从当前状态迁到目标状态 ─ migrations
-    ├─ 项目应遵守的规则 ───────── profiles
-    ├─ 具体框架的目标配置 ─────── frameworks
-    ├─ 跨框架执行流程 ─────────── workflows
-    └─ 没有匹配资料 ───────────── 小范围调研真实能力
-    │
-    ▼
-组合目标状态和本次操作范围
-    │
-    ▼
-references 是否与用户要求或项目事实冲突？
-    ├─ 是：以用户要求和项目事实为准，记录必要偏差
-    └─ 否：继续
-    │
-    ▼
-是否只评估？
-    ├─ 是：输出差距、风险和合理例外，停止
-    └─ 否
-        │
-        ▼
-      验证目标命令或配置真实可用
-        │
-        ▼
-      实施最小改动，并同步受影响调用方
-        │
-        ▼
-      局部验证；必要时再运行全量验证
-        │
-        ▼
-      复查任务范围、旧技术残留和需幂等的命令
-```
-
 ## 执行原则
 
 1. **尊重任务模式。** 用户只要求评估时，只读取和比较，不修改文件、依赖、锁文件或 Git 状态。允许执行时也不得扩大到用户未授权的迁移或重构。
@@ -69,7 +22,7 @@ references 是否与用户要求或项目事实冲突？
 
 ## 引用目录
 
-引用资料按所有权分为四类：`migrations` 只描述从旧状态到新状态的转换；`profiles` 负责项目级规则；`frameworks` 负责可直接落地的框架目标配置；`workflows` 负责跨框架复用的执行流程和接口契约。不要在多个分类重复维护同一规则或具体模板。
+`migrations` 记录迁移步骤，`profiles` 提供项目规则模板，`workflows` 提供跨框架流程和接口约定。需要对照 NestJS 或 React CSR 的实际配置时，读取下方的模板仓库。
 
 ### Migrations：技术迁移
 
@@ -83,16 +36,18 @@ references 是否与用户要求或项目事实冲突？
 ### Profiles：项目规则
 
 - `references/profiles/nodejs-backend/index.md`：普通 Node.js 后台项目 profile。任务涉及框架无关的 `AGENTS.md`、`CLAUDE.md`、测试分层或代码组织规则时读取。
-- `references/profiles/nestjs-backend/index.md`：NestJS 后台项目 profile。维护 NestJS 项目的完整规则模板，包括用户采用 Standard Schema 后的长期 Schema 约定。
-- `references/profiles/react-csr/index.md`：CSR React 项目规则 profile，只维护 `AGENTS.md`、`CLAUDE.md` 和前端项目需要的 skill 约定。
 
-### Frameworks：目标配置
+### 框架目标配置
 
-- `references/frameworks/nestjs/index.md`：NestJS 的 `package.json`、`tsconfig.json`、`nest-cli.json`、`.swcrc`、Prisma Client、PM2 和 Dockerfile 目标模板。
-- `references/frameworks/react-csr/index.md`：React CSR + Vite 的依赖、构建、类型检查、测试、Oxlint、Oxfmt 和 lint-staged 目标模板。
+直接读取 [nestjs-template](https://github.com/whtthd/nestjs-template/tree/main) 的实际配置。已有本地检出时可读取本地文件，引用版本按本次任务选定。
+
+- NestJS 配置见 `packages/api` 的 `package.json`、`tsconfig.json`、`nest-cli.json`、`.swcrc`、`prisma/schema.prisma`、`prisma.config.ts` 和 `pm2.config.cjs`。Docker 构建见根目录的 `api.Dockerfile`。
+- React CSR + Vite 配置见 `packages/web` 的 `package.json`、`tsconfig.json`、`vite.config.ts`、`vitest.config.ts` 和 `test/setup`。Oxlint、Oxfmt 和 lint-staged 配置见仓库根目录。
+- 同步 NestJS 或 React CSR 项目规则时，先读目标项目的 `AGENTS.md`，再参考模板的 [根目录约定](https://github.com/whtthd/nestjs-template/blob/main/AGENTS.md)、[API 项目约定](https://github.com/whtthd/nestjs-template/blob/main/packages/api/AGENTS.md)或 [Web 项目约定](https://github.com/whtthd/nestjs-template/blob/main/packages/web/AGENTS.md)。只采用目标项目已启用的工具链、校验方式和测试配置。
+- 按目标项目的包管理器、目录结构和实际入口适配配置。模板仓库无法访问时，依据目标项目现有配置和适用迁移指南继续，注明无法核对的模板差异。
 
 ### Workflows：通用流程
 
-- `references/workflows/docker-build/index.md`：Docker 构建、校验、镜像发布和部署脚本流程。这里只维护通用阶段契约，具体 Dockerfile 由项目或 framework 决定。
+- `references/workflows/docker-build/index.md`：Docker 构建、校验、镜像发布和部署脚本流程。Dockerfile 的具体实现以项目为准。
 - `references/workflows/gitignore/index.md`：Git 忽略规则模板。
 - `references/workflows/dependencies-latest/index.md`：升级全部直接依赖；包含最新稳定版本、peer dependency 和锁文件检查，pnpm 自身升级另行组合 pnpm migration。

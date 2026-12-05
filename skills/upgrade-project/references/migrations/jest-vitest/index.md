@@ -37,7 +37,7 @@
 
 ## 测试分层要求
 
-迁移前先读取目标项目 `AGENTS.md` 的测试要求，并原样保留其测试语义。NestJS 项目读取 `../../profiles/nestjs-backend/AGENTS.md`，其他 Node.js 后台项目读取 `../../profiles/nodejs-backend/AGENTS.md`。
+迁移前先读取目标项目 `AGENTS.md` 的测试要求，并原样保留其测试语义。同步项目规则时，NestJS 项目参考 [模板的 API 项目约定](https://github.com/whtthd/nestjs-template/blob/main/packages/api/AGENTS.md)，其他 Node.js 后台项目参考 `../../profiles/nodejs-backend/AGENTS.md`。测试项目、数据库目标和命令以目标项目的实际配置为准。
 
 本 migration 只负责文件收集范围、Vitest projects、测试 API 和运行器命令，不重新规定集成测试是否允许 mock、是否必须访问真实外部依赖、e2e 使用哪些数据，或新增模块应补哪类测试。目标项目规则与这里的示例文件布局不一致时，以目标项目规则为准。
 

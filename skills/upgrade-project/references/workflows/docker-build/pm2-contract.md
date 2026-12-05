@@ -10,4 +10,4 @@ PM2 配置不是 Docker workflow 的统一模板。服务名、`script`、工作
 }
 ```
 
-如果项目直接运行源码、使用其他运行时或已有等价 Node 参数，先按实际启动链路判断，不机械添加。NestJS 编译产物的当前具体模板见 `../../frameworks/nestjs/pm2.md`。
+如果项目直接运行源码、使用其他运行时或已有等价 Node 参数，先按实际启动链路判断，不机械添加。NestJS 启动配置可参考 [模板仓库的 `pm2.config.cjs`](https://github.com/whtthd/nestjs-template/blob/main/packages/api/pm2.config.cjs)。

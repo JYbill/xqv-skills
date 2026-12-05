@@ -29,10 +29,10 @@ install
 
 ## 公共层与排查工具
 
-Debian Node 镜像参考具体模板同步以下配置：从 `package.json#packageManager` 安装项目指定的 pnpm；生产阶段安装 `bash`、`vim`、`curl`、`procps`、`linux-perf`，并配置 UTF-8 和 `.vimrc`。`ffmpeg` 等业务依赖按目标项目需要加入。依赖安装涉及 `patches/`、`vendor/` 时，在构建和生产安装依赖前分别复制所需目录。
+使用 pnpm 的镜像从 `package.json#packageManager` 安装项目指定版本。生产阶段按目标项目需要安装排查工具并设置运行环境。`ffmpeg` 等业务依赖按目标项目需要加入。依赖安装涉及 `patches/`、`vendor/` 时，在构建和生产安装依赖前分别复制所需目录。
 
-采用 `CHECK_FILES` 时，format / lint target 声明该构建参数；非空时检查指定文件，为空时执行项目全量命令。调用脚本需显式传入 `--build-arg CHECK_FILES="..."`。lint 继承 format 可保留格式化结果，test 继续独立继承 install。具体命令见框架模板。
+采用 `CHECK_FILES` 时，format / lint target 声明该构建参数；非空时检查指定文件，为空时执行项目全量命令。调用脚本需显式传入 `--build-arg CHECK_FILES="..."`。lint 继承 format 可保留格式化结果，test 继续独立继承 install。具体命令按目标项目的检查脚本调整。
 
 ## 选择具体模板
 
-先识别目标项目框架和现有 Dockerfile，再选择对应 framework 模板。NestJS 的当前具体模板见 `../../frameworks/nestjs/dockerfile.md`。没有对应 framework 模板时，以项目事实为基础新增或调整，不能借用 NestJS 模板冒充通用模板。
+先核对目标项目的框架、构建脚本和现有 Dockerfile。同步 NestJS 时可参考 [模板仓库的 `api.Dockerfile`](https://github.com/whtthd/nestjs-template/blob/main/api.Dockerfile)，并按项目实际情况调整。
