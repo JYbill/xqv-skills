@@ -1,6 +1,6 @@
 ---
 name: jenkins
-description: 通过 Jenkins 官方 Remote Access API 和 curl 访问本项目私有 Jenkins，查询任务、构建、日志、参数、Revision 和制品，或在明确授权后触发任务及修改配置；需要排查连接、认证、权限和构建状态时使用。
+description: 通过 Jenkins 官方 Remote Access API 和 curl 访问已授权的 Jenkins 控制器，查询任务、构建、日志、参数、Revision 和制品，或在明确授权后触发任务及修改配置；需要排查连接、认证、权限和构建状态时使用。
 metadata:
   requires:
     bins: ["curl", "python3"]
@@ -14,11 +14,11 @@ metadata:
 
 - 连接、身份、任务、构建、日志和制品查询属于只读操作。
 - 触发或重跑构建、修改配置、停止或删除构建等写操作，须在用户明确授权的动作和目标范围内执行。已有明确授权不重复索要确认。
-- 涉及本项目流水线时先读 [Git 管理说明](../../../docs/开发指南/git管理.md)，实际任务配置和插件能力需现场核对，不把历史记录当成当前配置。
+- 修改或验证流水线前，先读取目标仓库适用的 Git、CI 或部署规范，再核对 Jenkins 的实际任务配置和插件能力。
 
 ## 执行流程
 
-执行请求前读取 [Remote Access API 参考](references/remote-access-api.md) 的环境、认证和只读检查部分，再按任务读取查询、触发、等待或配置修改部分。
+执行请求前读取 [Remote Access API 参考](references/remote-access-api.md) 的环境、认证和只读检查部分，再按任务读取查询、触发、等待或配置修改部分。验证 Webhook 时读取[投递验证](references/remote-access-api.md#webhook-投递验证)。
 
 1. 确定控制器和预期用户。地址统一读取当前环境变量 `JENKINS_URL`；所需变量缺失时报告变量名，不自动加载或写入项目配置。
 2. 选择凭据并准备临时 curl 配置，再通过 `/whoAmI/api/json` 验证身份。`/login` 和 `X-Jenkins` 仅作为辅助诊断。
