@@ -20,7 +20,7 @@ metadata:
 
 执行请求前读取 [Remote Access API 参考](references/remote-access-api.md) 的环境、认证和只读检查部分，再按任务读取查询、触发、等待或配置修改部分。验证 Webhook 时读取[投递验证](references/remote-access-api.md#webhook-投递验证)。
 
-1. 确定控制器和预期用户。地址统一读取当前环境变量 `JENKINS_URL`；所需变量缺失时报告变量名，不自动加载或写入项目配置。
+1. 确定控制器（`JENKINS_URL`）和预期用户。优先读取当前进程的环境变量，缺失或为空时按参考文档从目标项目的 `mise.toml` 和 `mise.*.toml` 补齐。
 2. 选择凭据并准备临时 curl 配置，再通过 `/whoAmI/api/json` 验证身份。`/login` 和 `X-Jenkins` 仅作为辅助诊断。
 3. 从 API 返回的 URL 定位目标，逐级读取 Folder；确认任务类型及参数，不按相似名称猜测。
 4. 按授权执行操作。密码认证的写请求复用获取 crumb 时的 cookie；文件放入系统临时目录，每次操作独立创建并在结束时清理，不跨任务持久化。
