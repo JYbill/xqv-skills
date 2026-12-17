@@ -55,8 +55,8 @@ PY
 jenkins_curl_args=(--silent --show-error --globoff --connect-timeout 10 --max-time 60
   --config "$JENKINS_CURL_CONFIG")
 
-# 先核对 HTTP 状态和身份，再执行后面的写操作准备。
-curl "${jenkins_curl_args[@]}" --fail \
+# 先核对 HTTP 状态和身份，再按需准备 POST。
+curl -q "${jenkins_curl_args[@]}" --fail \
   "${JENKINS_URL%/}/whoAmI/api/json" > "$jenkins_tmp_dir/identity.json"
 python3 - "$jenkins_tmp_dir/identity.json" <<'PY'
 import json, os, sys
@@ -65,10 +65,15 @@ with open(sys.argv[1]) as f:
 if identity.get('authenticated') is not True or identity.get('name') != os.environ['JENKINS_USER_ID']:
     raise SystemExit('Jenkins 身份未通过核对')
 PY
+```
 
-# 仅密码认证且即将执行已授权写操作时运行此段；Token 认证跳过。
+### POST 请求准备
+
+仅在即将执行已授权的 POST 时运行。Token 认证跳过此段。准备完成后再设置[公共参数](curl.md#公共参数)。
+
+```bash
 if [ -z "${JENKINS_API_TOKEN:-}" ]; then
-  curl "${jenkins_curl_args[@]}" --fail \
+  curl -q "${jenkins_curl_args[@]}" --fail \
     --cookie-jar "$jenkins_cookie_file" \
     "${JENKINS_URL%/}/crumbIssuer/api/json" > "$jenkins_tmp_dir/crumb.json"
   chmod 600 "$jenkins_cookie_file"
@@ -115,7 +120,7 @@ cookie 由 crumb 响应的 `Set-Cookie` 取得；后续 POST 同时携带原用�
 目标任务查询示例（复用上面的 curl 参数）：
 
 ```bash
-curl "${jenkins_curl_args[@]}" --fail \
+curl -q "${jenkins_curl_args[@]}" --fail \
   "${job_url%/}/api/json?tree=name,url,_class,buildable,property[parameterDefinitions[name,type,description,defaultParameterValue[value],choices]]" \
   > "$jenkins_tmp_dir/job.json"
 ```
@@ -148,7 +153,7 @@ HTTP 201/202 视为请求已被接受，有 `Location` 时提供队列地址；�
 | 意图 | 前置检查 | POST 目标 | 关键限制 |
 | --- | --- | --- | --- |
 | 重新执行整个任务 | 重新读取任务类型、参数定义和原构建允许复用的参数 | 普通任务使用 `${job_url%/}/build`；参数化任务使用 `${job_url%/}/buildWithParameters` | Cause、webhook payload、文件参数和不可展示的 secret 不保证能从原构建复用；新构建也不保证检出原 Revision |
-| 从阶段重启 | 固定已完成的 Declarative Pipeline 构建；确认 `RestartDeclarativePipelineAction` 和页面提供的顶层 `stageName` | 以实际表单 action 为准；当前标准入口为 `${build_url%/}/restart/restart`，参数为 `stageName` | 只选择页面实际提供的顶层阶段；原构建 stash 是否可用取决于 Pipeline 的保留配置 |
+| 从阶段重启 | 固定已完成的 Declarative Pipeline 构建；确认 `RestartDeclarativePipelineAction` 和页面提供的顶层 `stageName` | 以实际表单 action 为准；当前标准入口为 `${build_url%/}/restart/restart`，表单参数 `json` 中包含 `stageName` | 只选择页面实际提供的顶层阶段；原构建 stash 是否可用取决于 Pipeline 的保留配置 |
 | Replay | 确认目标构建提供 Replay action，并读取当前 Replay 表单 | 以实际表单 action 和字段为准；当前标准入口为 `${build_url%/}/replay/run` | Replay 可修改 Pipeline 及 Shared Library 脚本，不得把它当成普通重跑；提交前须核对实际脚本内容及 `Run / Replay` 权限 |
 
 重新执行整个任务时，从原构建的 `ParametersAction` 提取候选参数，再与当前任务参数定义逐项核对。只复用本次授权范围内、值仍有效且允许展示或安全传递的参数；影响分支、平台、部署环境和发布目标的值必须明确，不能因为原构建使用过就默认沿用。要复现原 Revision 时，任务本身必须提供并接受相应 SHA 参数；否则只能在新构建完成后核对实际检出的 Revision。

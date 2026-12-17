@@ -1,6 +1,6 @@
 ---
 name: jenkins
-description: 通过 Jenkins 官方 Remote Access API 和 curl 访问已授权的 Jenkins 控制器，查询任务、构建、日志、参数、Revision 和制品，或在明确授权后触发任务及修改配置；需要排查连接、认证、权限和构建状态时使用。
+description: 通过 Jenkins 官方 Remote Access API 和 curl 访问已授权的 Jenkins 控制器，查询任务、视图、队列、流水线阶段、构建、日志、参数、Revision、测试报告、制品、节点和插件，或在明确授权后管理任务、审批、节点与控制器配置；需要排查连接、认证、权限和构建状态时使用。
 metadata:
   requires:
     bins: ["curl", "python3"]
@@ -25,6 +25,18 @@ metadata:
 3. 从 API 返回的 URL 定位目标，逐级读取 Folder；确认任务类型及参数，不按相似名称猜测。
 4. 按授权执行操作。密码认证的写请求复用获取 crumb 时的 cookie；文件放入系统临时目录，每次操作独立创建并在结束时清理，不跨任务持久化。
 5. 输出控制器、目标任务、HTTP 状态和必要的构建号、结果、Revision 或日志证据。凭据、cookie、crumb、敏感参数不得输出。
+
+## curl 操作索引
+
+先读[公共参数与目标选择](references/curl.md)，再按任务选择模板。Jenkins 按对象暴露接口，插件及权限会改变可用操作。优先核实目标对象的 `/api/`、action 和表单。审批、扫描、触发 SCM 轮询、修改节点、安装插件及控制器维护都要核对授权和影响范围。
+
+| 参考 | 用途 |
+| --- | --- |
+| [任务、目录与视图](references/jobs.md) | 发现任务、参数、配置 XML、复制、重命名、启停与视图管理 |
+| [触发、队列与 Pipeline](references/pipeline.md) | 参数构建、队列取消、阶段诊断、人工输入、重跑与停止 |
+| [构建、版本与制品](references/builds.md) | 历史分页、Git SHA、变更、控制台、JUnit、指纹、保留与删除 |
+| [节点与执行器](references/agents.md) | 标签容量、排队、节点配置、临时离线与连接 |
+| [控制器与插件](references/controller.md) | 版本、身份、插件依赖、更新中心、静默与安全重启 |
 
 ## 触发、停止与删除
 
