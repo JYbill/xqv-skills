@@ -1,6 +1,6 @@
 ---
 name: signoz
-description: 通过 SigNoz HTTP API 和 curl 查询服务、日志、Trace、Span、指标和基础设施，管理告警、通知渠道、仪表盘、成员、密钥与数据采集。适用于排查慢 SQL、BullMQ RPC 耗时、接口错误、容器资源异常和 SigNoz 访问问题。
+description: 通过 SigNoz HTTP API 和 curl 查询服务、日志、Trace、Span、指标和基础设施，管理告警、通知渠道、仪表盘、成员、密钥、Logs Pipeline 与数据采集。适用于排查慢 SQL、BullMQ RPC 耗时、接口错误、容器资源异常和 SigNoz 访问问题。
 metadata:
   requires:
     bins: ["curl"]
@@ -8,7 +8,7 @@ metadata:
 
 # SigNoz
 
-直接用 curl 查询已授权的 SigNoz 实例。无需 MCP、第三方 CLI 或包装脚本。
+直接用 curl 查询已授权的 SigNoz 实例。无需额外的 SigNoz CLI 或包装脚本。以下进阶示例用 jq 处理 JSON。
 
 ## 操作范围
 
@@ -22,8 +22,9 @@ metadata:
 1. 先读 [环境与认证](references/http-api.md#环境与认证)。优先用当前进程的 `SIGNOZ_URL` 和 `SIGNOZ_API_KEY`，缺项从当前项目根目录的 `mise.toml` 补齐。
 2. 按用户指定的环境、服务和时间范围查询。未指定时间时先查最近 30 分钟。服务名、字段或标签不确定时，先查[服务与字段](references/http-api.md#服务与字段)。
 3. 按问题选模板。查异常先看[日志](references/http-api.md#日志)，拿到 Trace ID 后查[调用链与慢操作](references/http-api.md#调用链与慢操作)。分析趋势用[指标](references/http-api.md#指标)。核对监控配置用[告警规则与仪表盘](references/http-api.md#告警规则与仪表盘)。
-4. 管理操作按下表选择参考。写入后通过详情或列表核实结果。超时或断连时先回查，避免重复创建或通知。
-5. 报告查询范围、结论和关键证据。区分空结果、无权限、查询失败和数据截断。采样过的 Span 仅代表已上报数据。
+4. 查询同时核对 HTTP 状态、响应类型、JSON 业务状态和 `data.warning`。有字段歧义、无数据或响应不符合预期时查[查询排错](references/troubleshooting.md)。
+5. 管理操作按下表选择参考。写入后通过详情或列表核实结果。超时或断连时先回查，避免重复创建或通知。
+6. 报告查询范围、结论和关键证据。区分空结果、无权限、查询失败和数据截断。采样过的 Span 仅代表已上报数据。
 
 ## 按任务查阅
 
@@ -31,6 +32,8 @@ metadata:
 
 | 模块 | 主要操作 |
 | --- | --- |
+| [日志管道](references/logs-pipelines.md) | 备份、预览、合并整份配置、发布、回读与回退 |
+| [查询排错](references/troubleshooting.md) | 字段歧义、响应解析、跨信号关联、采集延迟与内置数据库面板 |
 | [数据查询与导出](references/signals.md) | 字段、日志、Trace、Span、火焰图、瀑布图、PromQL、AI 调用 |
 | [主机与指标](references/infrastructure.md) | 主机、Kubernetes、指标用量、元数据、指标缩减规则 |
 | [告警与通知](references/alerts.md) | 当前告警、规则、触发历史、通知渠道、路由、维护窗口 |
