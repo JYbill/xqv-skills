@@ -42,7 +42,7 @@ Claude 或其他主助手收到用户消息时，默认通过本机共享 Codex 
 
 ### jenkins
 
-通过 Jenkins Remote Access API 和 curl 查询任务、构建、日志、Revision 和制品，并执行已授权的构建及配置操作。见 [SKILL.md](skills/jenkins/SKILL.md) 和 [API 参考](skills/jenkins/references/remote-access-api.md)。当前副本保留了来源项目的文档路径和环境约定，尚未通用化。
+通过 Jenkins Remote Access API 和 curl 查询任务、构建、日志、Revision 和制品，排查凭据引用，测试 GitHub 连接，并执行已授权的构建、[凭据更新](skills/jenkins/references/credentials.md)及配置操作。见 [SKILL.md](skills/jenkins/SKILL.md) 和 [API 参考](skills/jenkins/references/remote-access-api.md)。当前副本保留了来源项目的文档路径和环境约定，尚未通用化。
 
 ### kysely-schema
 
