@@ -2,7 +2,17 @@
 
 先读[模板约定](curl.md)，在已通过身份核对的 Bash 会话中选择单条命令。
 
-先读[触发规则](remote-access-api.md#触发任务)。默认只触发一次并报告状态和队列地址。查询队列、等待完成、跟随日志和部署验收需要对应的任务范围。
+触发构建前先读[触发规则](remote-access-api.md#触发任务)。默认只触发一次并报告状态和队列地址。查询队列、等待完成、跟随日志和部署验收需要对应的任务范围。
+
+## 校验声明式流水线
+
+确认控制器支持 Pipeline Model Definition 插件的校验接口。将待校验的 UTF-8 脚本写入受限临时文件，用 `jenkinsfile` 指定文件路径，沿用[公共参数](curl.md)中的认证和 POST 配置。此请求不保存任务，也不触发构建。
+
+```bash
+curl -q "${post[@]}" -F "jenkinsfile=<${jenkinsfile:?}" "$base/pipeline-model-converter/validate"
+```
+
+检查 HTTP 状态和 `$body`。HTTP 200 也可能包含语法错误，成功响应示例为 `Jenkinsfile successfully validated.`。失败时只摘录脱敏后的行号和原因。接口不可用时标记未校验，不以触发构建代替校验。语法通过不能证明节点、凭据或构建命令可用。
 
 ## 触发
 

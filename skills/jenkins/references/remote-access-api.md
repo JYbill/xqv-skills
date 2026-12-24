@@ -115,7 +115,7 @@ cookie 由 crumb 响应的 `Set-Cookie` 取得；后续 POST 同时携带原用�
 
 ## 任务发现与参数
 
-从 `${JENKINS_URL%/}/api/json?tree=jobs[name,url,_class]` 开始，按返回 URL 逐级读取 Folder 的 `jobs[name,url,_class]`。用户提供准确任务 URL 时可直接验证，不必枚举整个控制器。不要手工猜测中文或带斜杠分支的编码路径；返回地址与选定控制器不一致时先核对代理配置。
+从 `${JENKINS_URL%/}/api/json?tree=jobs[name,url,_class]` 开始，按返回 URL 逐级读取 Folder 的 `jobs[name,url,_class]`。用户提供准确任务 URL，或同一次操作中已核实该 URL 时，可直接访问并核对任务身份，无需重新枚举目录。不要手工猜测中文或带斜杠分支的编码路径；返回地址与选定控制器不一致时先核对代理配置。
 
 目标任务查询示例（复用上面的 curl 参数）：
 
