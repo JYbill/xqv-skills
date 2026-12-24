@@ -1,0 +1,4 @@
+interface:
+  display_name: "COCOS 游戏开发"
+  short_description: "使用 COCOS 4 CLI 开发、编辑场景并验证 Web 游戏构建"
+  default_prompt: "使用 $cocos 检查项目与引擎，完成游戏开发并验证目标平台。"
