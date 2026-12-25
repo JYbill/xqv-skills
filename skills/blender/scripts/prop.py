@@ -1,4 +1,4 @@
-"""Build a modular supply case and a separate camera rig in a fresh process."""
+"""Simple supply case and camera rig demo only. box() is specific to box-shaped parts."""
 import sys
 from math import cos, sin, tau
 from pathlib import Path
