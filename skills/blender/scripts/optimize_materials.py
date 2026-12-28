@@ -48,9 +48,6 @@ def main():
         parser.error("找不到共享库，请检查 --assets")
     if args.supplements and not args.supplements.is_dir():
         parser.error("找不到补充库")
-    fallback = DEFAULT_LIBRARY.parent / "supplements"
-    if not args.supplements and args.assets == DEFAULT_LIBRARY and fallback.is_dir():
-        args.supplements = fallback.resolve()
     job = dict(source=str(source), library=str(args.assets), config=str(args.map) if args.map else None,
                supplements=str(args.supplements) if args.supplements else None,
                preset=args.preset, collections=args.collection, all=args.all)

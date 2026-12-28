@@ -21,7 +21,7 @@ python3 "$tool" Map.blend --collection "Loading bay" --preset 4K --apply
 
 首选项目定义。原有保护、特殊表面、冲突和质量检查仍有效。普通模式对物体名和材质名分词，中英文均可。只有唯一类别才自动选择，不能可靠判断时保留原样。标签、玻璃、灯光、法线贴图、节点组、已有资产和手工节点默认保留。给物体、网格、材质或上级集合增加真值自定义属性 `pbr_keep` 可显式保护。
 
-默认读取 `~/workspace/blender/assets/materials/<材质标识>/` 及其中的 `textures/`。默认库缺少某个标识时，再查 `~/workspace/blender/supplements/materials/`。可用 `--assets` 和 `--supplements` 覆盖两个根目录。自定义共享库默认不混用本机补充库。项目 `assets` 可单独指定本项目的素材。项目路径按映射文件所在目录解析，通道路径按各自的素材目录解析。
+下载和自制的共享材质统一放在 `~/workspace/blender/assets/materials/<材质标识>/`，贴图放在各自的 `textures/` 下。用 `Source.txt` 或 `README.txt` 记录来源。默认只搜索这一个共享库。可用 `--assets` 更换共享库根目录，显式传入 `--supplements` 时才搜索额外的素材库，同名材质优先使用共享库版本。项目 `assets` 可单独指定本项目的素材。项目路径按映射文件所在目录解析，通道路径按各自的素材目录解析。
 
 内置标识包括 smooth_concrete_floor、worn_concrete_floor、blue_metal_plate、rusty_painted_metal、snow_02 和 rough_wood。普通墙和地默认分别使用 worn_concrete_floor 和 smooth_concrete_floor，金属默认使用蓝色涂层板。材质与场景不符时用项目规则指定。新素材可以在项目 `assets` 里声明，或在独立素材目录放入以下 `material.json`。尺寸须来自扫描说明或实物测量。仅在资产浏览器标记了材质，脚本仍无法判断新素材的类别与尺寸。优先在项目映射中补全 `kind` 和 `tile_m`，不改共享原件。
 
