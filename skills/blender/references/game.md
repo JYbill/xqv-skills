@@ -10,9 +10,17 @@
 
 材质复用 Principled BSDF。纯色道具可直接导出，纹理模型检查 UV、法线和贴图路径。颜色贴图按颜色读取，粗糙度、金属度和法线贴图用 Non-Color。复杂程序材质先在副本烘焙到 UV 贴图。烘焙法线前固定最终拓扑和三角化方式。
 
+## 地图与游戏性能
+
+制作游戏资产时检查目标平台的开销预算。修改已有场景时，在代表性机位比较改动前后数据。只做评估时保留原工程和画质设置，不执行优化。
+
+- 分开统计独立网格与重复实例，列出求值后三角面增量最大的物体。检查重复的货架、箱体是否能共用网格或实例，有目标引擎环境时再核对导入后的实例复用情况。
+- 区分唯一材质数量、物体材质槽数和贴图数量。按实际分辨率、通道、格式和复用情况估算纹理占用，注明压缩格式、多级渐远纹理（Mipmaps）和流送假设。文件大小不能直接换算为显存，材质槽数也不能直接换算为绘制次数。
+- 同时检查动态阴影、透明叠层和体积雾。任务包含引擎实测时，固定目标设备和分辨率，在引擎里走同一路线，比较 CPU、GPU 帧耗时和显存峰值。只有 Blender 数据时，仅报告风险和待测项。
+
 ## 检查与导出
 
-[asset.py](../scripts/asset.py) 输出以 `ASSET` 开头的 JSON。加 `--collection Prop` 只检查指定集合及子集合。三角面数按当前帧求值的网格统计，不含额外实例，尺寸使用场景单位。重点核对异常缩放、空 UV、重复材质、修改器增加的面数。这些统计不能判定穿模、悬浮或曲面质量。
+[asset.py](../scripts/asset.py) 输出以 `ASSET` 开头的 JSON。加 `--collection Prop` 只检查指定集合及子集合。三角面按当前帧逐个网格物体求和，共用网格的多个物体会分别计数，额外生成的实例不计入。尺寸为 Blender 单位。脚本列出缩放、UV 层名和网格材质名。检查 UV 内容、物体级材质覆盖、修改器前后差值或贴图占用时另行读取数据。这些统计不能判定穿模、悬浮或曲面质量。
 
 静态导出限定为独立集合中的网格和空物体。保留源工程修改器，导出时求值并转换到 glTF 的 Y 向上坐标。相机、灯光放在集合外。不要再手动加一次轴转换。检查外部父节点、隐藏对象和依赖其他集合的修改器。脚本不负责烘焙所有依赖。
 
@@ -29,7 +37,7 @@ print(list(bpy.data.materials.keys()), list(bpy.data.actions.keys()))
 ' -- "$out/case.glb"
 ```
 
-目标为 COCOS 等引擎时先确认项目版本和导入器支持的格式。用项目中的参照物检查实际尺寸、朝向、枢轴、背面剔除、透明度和碰撞体。引擎里的材质和绘制次数需在运行时检查。
+导入 UE、Cocos Creator 等引擎前，确认项目版本和导入器支持的格式。用项目中的参照物检查实际尺寸、朝向、枢轴、背面剔除、透明度和碰撞体。引擎里的材质和绘制次数需在运行时检查。
 
 ## 骨骼、形态键与其他格式
 
@@ -61,4 +69,4 @@ bpy.ops.export_scene.gltf(filepath=dst, collection="Character", export_format="G
 )
 ```
 
-参考 [glTF 导出说明](https://docs.blender.org/manual/en/latest/addons/import_export/scene_gltf2.html) 和 [Python 导出操作符](https://docs.blender.org/api/current/bpy.ops.export_scene.html)。
+参考 [glTF 导出说明](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html) 和 [Python 导出操作符](https://docs.blender.org/api/current/bpy.ops.export_scene.html)。

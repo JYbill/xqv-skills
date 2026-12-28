@@ -7,6 +7,10 @@
 
 ## 通用 skills
 
+### blender
+
+使用 Blender CLI 和 bpy 建模、检查场景、渲染或导出游戏资产。[Blender 技能](skills/blender/SKILL.md)提供[批量材质优化](skills/blender/references/materials.md)，可先预览本地 PBR 匹配清单，再按选定范围和贴图档位另存工程，自动回读检查 UV、材质和贴图。
+
 ### bullboard
 
 用于通过 Bull Board HTTP API 和 curl 查询 BullMQ 队列、任务进度、结果、失败原因与日志，以及执行已授权的重试、暂停、恢复和清理操作。使用时配置 `BULL_URL`、`BULL_USER`、`BULL_PASSWORD`，并核对目标部署的认证方式和接口能力。
