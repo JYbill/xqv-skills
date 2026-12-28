@@ -1,6 +1,6 @@
 ---
 name: blender
-description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹配本地 PBR 材质、按真实尺寸校准 UV 和纹理密度、评估游戏资产开销、导出游戏资产、渲染单帧或动画，并用 FFmpeg 将 PNG 序列合成视频。适用于地图材质优化与预览、游戏道具、模型转台、批量渲染与补帧，无需 MCP。
+description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹配本地 PBR 材质、按真实尺寸校准 UV 和纹理密度、评估游戏资产开销、导出游戏资产、在本地或远端（含 DGX Spark）用 GPU 渲染单帧或动画，并用 FFmpeg 将 PNG 序列合成视频。适用于地图材质优化与预览、游戏道具、模型转台、批量渲染与补帧，本地操作无需 MCP。
 ---
 
 # Blender 命令行开发
@@ -11,12 +11,13 @@ description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹
 - 批量识别表面、替换低清材质、校准 UV 或选择 2K / 4K / 8K 档位时，读[批量材质优化](references/materials.md)，使用 `scripts/optimize_materials.py`。优先复用项目映射，先预览命中与跳过项，再在获准范围内另存、回读并做同机位对比。用户要求先审样板时，只改样板区域，获准后再推广。
 - 制作游戏资产、检查三角面数、评估地图性能、导出 GLB、处理骨骼或批量转换时，读[游戏资产](references/game.md)。
 - 试渲、正式渲染、制作图标、调整画质、续渲或编码时，读[渲染与视频](references/render.md)。
+- 用户指定远端出图、上传工程试渲或排查 DGX Spark 时，另读[远程渲染](references/remote-render.md)。未指定远端时沿用本机流程，不主动上传。
 
 ## 渲染设备
 
 试渲、单帧、动画和续渲默认只用 GPU。即使工程保存为 CPU 或使用 `--factory-startup`，也要在加载工程、选定场景和引擎后，按[渲染与视频](references/render.md)运行 `scripts/gpu.py`。自写渲染脚本遵守同一要求。不要自动切换到 CPU 或启用 CPU 与 GPU 混合渲染。
 
-GPU 不可用、报错、停滞或日志显示 CPU 路径追踪时，暂停后续渲染，先查内存压力和 Metal 状态。说明排查结果和影响，只有用户明确确认本次任务可用 CPU 后才能切换。超时、重试失败或用户未回复都不代表同意。
+GPU 不可用、报错、停滞或日志显示 CPU 路径追踪时，暂停后续渲染，先查渲染主机的内存压力和实际 GPU 后端（Mac 查 Metal，NVIDIA 查 OptiX 或 CUDA）。说明排查结果和影响，只有用户明确确认本次任务可用 CPU 后才能切换。超时、重试失败或用户未回复都不代表同意。
 
 ## 复用、重试与交付
 
