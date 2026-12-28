@@ -16,7 +16,7 @@ description: 用 Blender CLI 和 bpy 建模、检查工程、优化 PBR 材质�
 - 新建或修改模型前读[建模与看图验收](references/modeling.md)，按结构分件，分阶段核对多角度和特写。
 - 批量匹配 PBR、替换贴图、校准 UV 或选分辨率时读[批量材质优化](references/materials.md)。用 `scripts/optimize_materials.py` 先预览，再按授权范围另存回读。约定先审样板时，验收前不推广。
 - 检查面数、评估地图性能、处理骨骼、导出或批量转换时读[游戏资产](references/game.md)。
-- 需要出图时先读[远程渲染](references/remote-render.md)和[渲染与视频](references/render.md)。仅编码或明确指定本机渲染时只需后者。演示见[补给箱与转台](references/turntable.md)。
+- 出图、查看渲染进度或接手续作时先读[远程渲染](references/remote-render.md)和[渲染与视频](references/render.md)。仅编码或明确指定本机渲染时只需后者。演示见[补给箱与转台](references/turntable.md)。
 
 ## 工程与命令
 
