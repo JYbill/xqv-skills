@@ -1,6 +1,6 @@
 ---
 name: blender
-description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹配本地 PBR 材质、按真实尺寸校准 UV 和纹理密度、评估游戏资产开销、导出游戏资产、在本地或远端（含 DGX Spark）用 GPU 渲染单帧或动画，并用 FFmpeg 将 PNG 序列合成视频。适用于地图材质优化与预览、游戏道具、模型转台、批量渲染与补帧，本地操作无需 MCP。
+description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹配本地 PBR 材质、按真实尺寸校准 UV 和纹理密度、评估游戏资产开销、导出游戏资产、默认通过 Electerm 在 DGX Spark 上用 GPU 渲染单帧或动画，并用 FFmpeg 将 PNG 序列合成视频。适用于地图材质优化与预览、游戏道具、模型转台、批量渲染与补帧，本机可编辑和检查工程。
 ---
 
 # Blender 命令行开发
@@ -11,9 +11,11 @@ description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹
 - 批量识别表面、替换低清材质、校准 UV 或选择 2K / 4K / 8K 档位时，读[批量材质优化](references/materials.md)，使用 `scripts/optimize_materials.py`。优先复用项目映射，先预览命中与跳过项，再在获准范围内另存、回读并做同机位对比。用户要求先审样板时，只改样板区域，获准后再推广。
 - 制作游戏资产、检查三角面数、评估地图性能、导出 GLB、处理骨骼或批量转换时，读[游戏资产](references/game.md)。
 - 试渲、正式渲染、制作图标、调整画质、续渲或编码时，读[渲染与视频](references/render.md)。
-- 用户指定远端出图、上传工程试渲或排查 DGX Spark 时，另读[远程渲染](references/remote-render.md)。未指定远端时沿用本机流程，不主动上传。
+- 需要出图时先读[远程渲染](references/remote-render.md)。默认通过 Electerm 在 DGX Spark 上渲染，无需用户另行指定。预览试渲、建模验收、材质对比、正式出图和动画补帧都遵守此规则。
 
 ## 渲染设备
+
+本机可建模、编辑、检查依赖和查看成图。仅在需要渲染时同步本次工程及必要依赖。除非用户明确指定本次在本机渲染，否则不得在本机启动渲染。Electerm、DGX Spark 或远端 GPU 不可用时，暂停出图，说明阻碍，继续不依赖渲染的工作。
 
 试渲、单帧、动画和续渲默认只用 GPU。即使工程保存为 CPU 或使用 `--factory-startup`，也要在加载工程、选定场景和引擎后，按[渲染与视频](references/render.md)运行 `scripts/gpu.py`。自写渲染脚本遵守同一要求。不要自动切换到 CPU 或启用 CPU 与 GPU 混合渲染。
 
@@ -55,11 +57,14 @@ blender -b --factory-startup -Y --python-exit-code 1 -P scripts/prop.py -- "$src
 # 检查工程。第二条仅导出 Prop 集合
 blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/asset.py
 blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/asset.py -- --collection Prop --glb "$out/case.glb"
+```
 
-# 仅制作转台视频时执行。先检查第 1 帧，再补齐余帧
-blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/gpu.py -o "$out/frames/frame_####" -F PNG -x 1 -f 1
-blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/gpu.py -o "$out/frames/frame_####" -F PNG -x 1 -s 2 -e 96 -j 1 -a
-python3 scripts/encode.py "$out/frames" "$out/case.mp4" --fps 24 --end 96
+仅制作转台视频时，按[远程渲染](references/remote-render.md)同步工程、GPU 检查脚本和编码脚本。在 DGX Spark 的 Electerm 前台使用远端绝对路径设置 `launcher`、`src`、`gpu`、`encoder` 和 `out`。先检查第 1 帧，再补齐余帧。
+
+```bash
+"$launcher" -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -f 1
+"$launcher" -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -s 2 -e 96 -j 1 -a
+python3 "$encoder" "$out/frames" "$out/case.mp4" --fps 24 --end 96
 ```
 
 临时目录用于试跑，正式交付改用项目约定的新目录。任何一步失败先查日志，避免把旧产物当成新结果。不要覆盖输入工程。示例脚本拒绝覆盖已有目标。Blender 原生渲染前另查同名帧和合成器输出目录。

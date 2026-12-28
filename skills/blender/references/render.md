@@ -1,6 +1,6 @@
 # 渲染与视频
 
-将 `src` 设为实际工程路径，`out` 设为本次输出目录。先用场景检查命令确认活动相机、起止帧和实际帧率。多场景工程在文件名后加 `-S '场景名'`。没有相机时先布置相机并设置 `scene.camera`。检查贴图、模拟缓存、合成器和视频序列编辑器是否影响结果。合成器的 File Output 节点可能写入独立路径，渲染前确认写入位置。
+默认按[远程渲染](remote-render.md)通过 Electerm 在 DGX Spark 上执行以下渲染命令。将 `launcher` 设为远端 Blender 启动脚本或可执行文件的绝对路径，`src` 设为远端工程路径，`out` 设为本次输出目录。先用场景检查命令确认活动相机、起止帧和实际帧率。多场景工程在文件名后加 `-S '场景名'`。没有相机时先布置相机并设置 `scene.camera`。检查贴图、模拟缓存、合成器和视频序列编辑器是否影响结果。合成器的 File Output 节点可能写入独立路径，渲染前确认写入位置。
 
 ## 渲染与续作
 
@@ -13,11 +13,11 @@
 
 ## GPU 选择与故障排查
 
-在技能目录执行 `gpu="$PWD/scripts/gpu.py"`，切换工作目录后仍使用这个绝对路径。加载工程并选好场景、引擎后，在触发渲染前执行 `--python-exit-code 1 -P "$gpu"`。失败即停止，不去掉检查重跑。Cycles 在 Mac 上只启用 Metal GPU，其他平台选择可用的 GPU 后端。EEVEE 保留原引擎。设置仅对当前进程生效，不写回用户偏好或已有工程。
+将 `gpu` 设为已同步并核验的远端 `gpu.py` 绝对路径。加载工程并选好场景、引擎后，在触发渲染前执行 `--python-exit-code 1 -P "$gpu"`。失败即停止，不去掉检查重跑。Cycles 在 Mac 上只启用 Metal GPU，其他平台选择可用的 GPU 后端。EEVEE 保留原引擎。设置仅对当前进程生效，不写回用户偏好或已有工程。
 
 自写脚本在调用 `bpy.ops.render.render()` 前用 `runpy.run_path(gpu, run_name="__main__")` 执行同一检查（先导入 `runpy`，`gpu` 为脚本绝对路径）。之后不要覆盖设备设置。切换场景或引擎后重新检查。首帧加 `--debug-cycles`，核对日志中 `Path tracing on:` 的实际设备。CPU 参与场景准备或降噪不能证明路径追踪用了 CPU。
 
-出现异常时暂停后续任务，保留日志。Mac 上间隔数秒重复检查，结合渲染进度判断。
+出现异常时暂停后续任务，保留日志。DGX Spark 按远程渲染文档排查。仅在用户明确指定本机渲染时，在 Mac 上间隔数秒重复检查，结合渲染进度判断。
 
 ```bash
 memory_pressure -Q
@@ -35,7 +35,7 @@ ioreg -r -c AGXAccelerator -l | grep -oE '"(Device|Renderer|Tiler) Utilization %
 以下用 Cycles 以原尺寸的 50% 和场景采样上限 4 检查构图。先将 `frame` 设为工程里要检查的实际帧号。修改只在当前进程生效。保留原引擎时去掉 `-E CYCLES` 和采样赋值。避免用预览画质判断最终噪点。
 
 ```bash
-blender -b --factory-startup -Y "$src" -E CYCLES --python-exit-code 1 -P "$gpu" \
+"$launcher" -b --factory-startup -Y "$src" -E CYCLES --python-exit-code 1 -P "$gpu" \
   --python-expr 'import bpy; s=bpy.context.scene; s.render.resolution_percentage=50; s.cycles.samples=4' \
   -o "$out/preview_####" -F PNG -x 1 -f "${frame:?请先设置预览帧号}"
 ```
@@ -47,7 +47,7 @@ blender -b --factory-startup -Y "$src" -E CYCLES --python-exit-code 1 -P "$gpu" 
 同样按实际机位设置 `frame`。
 
 ```bash
-blender -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 -P "$gpu" \
+"$launcher" -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 -P "$gpu" \
   --python-expr 'import bpy; r=bpy.context.scene.render; r.film_transparent=True; r.image_settings.color_mode="RGBA"; r.resolution_x=r.resolution_y=512; r.resolution_percentage=100' \
   -o "$out/icon_####" -x 1 -f "${frame:?请先设置图标帧号}"
 ```
@@ -60,20 +60,20 @@ blender -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 -P "$gpu" \
 
 ```bash
 # 只补缺失的帧，下例假定第 8、13 至 16 帧缺失
-blender -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -f 8,13..16
+"$launcher" -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -f 8,13..16
 
 # 从第 49 帧续渲至 96 帧。确认这个范围没有需要保留的帧
-blender -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -s 49 -e 96 -j 1 -a
+"$launcher" -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -s 49 -e 96 -j 1 -a
 ```
 
 物理模拟先烘焙并检查缓存后再跳帧。参数、素材或工程改变后换新目录，避免混用两次输出。`-j 1` 表示逐帧渲染，跳帧预览不能当成连续序列直接交给编码脚本。
 
 ## 合成与核验
 
-[encode.py](../scripts/encode.py) 接收非负起始帧、包含末帧的范围和帧率。文件名格式为 `frame_0001.png`。先检查缺帧和空文件，再调用 FFmpeg，最后用 ffprobe 核对帧数与帧率。输入应为同尺寸、已确定背景的普通 SDR 图片。奇数宽高会向右或向下补齐至偶数。默认输出无声 MP4，不会带入工程音轨。
+[encode.py](../scripts/encode.py) （将 `encoder` 设为渲染主机上该脚本的绝对路径）接收非负起始帧、包含末帧的范围和帧率。文件名格式为 `frame_0001.png`。先检查缺帧和空文件，再调用 FFmpeg，最后用 ffprobe 核对帧数与帧率。输入应为同尺寸、已确定背景的普通 SDR 图片。奇数宽高会向右或向下补齐至偶数。默认输出无声 MP4，不会带入工程音轨。
 
 ```bash
-python3 scripts/encode.py "$out/frames" "$out/turntable.mp4" --start 1 --end 96 --fps 24 --crf 18
+python3 "$encoder" "$out/frames" "$out/turntable.mp4" --start 1 --end 96 --fps 24 --crf 18
 ```
 
 手动处理其他编码参数时可改下面的模板。输入帧率放在 `-i` 前，`-frames:v` 是帧数。原生命令遇到断号可能提前结束，必须核对输出。以下假设宽高都是偶数。
