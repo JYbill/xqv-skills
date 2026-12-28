@@ -81,6 +81,7 @@ for i in range(scene.frame_end + 1):
         camera.keyframe_insert(data_path=field, frame=i + 1)
 scene.frame_set(1)
 scene.render.engine = "CYCLES"
+scene.cycles.device = "GPU"
 scene.cycles.samples = 16
 scene.render.resolution_x = scene.render.resolution_y = 768
 scene.render.resolution_percentage = 100

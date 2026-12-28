@@ -12,6 +12,12 @@ description: 使用 Blender CLI 和 bpy 精细建模、检查 .blend、批量匹
 - 制作游戏资产、检查三角面数、评估地图性能、导出 GLB、处理骨骼或批量转换时，读[游戏资产](references/game.md)。
 - 试渲、正式渲染、制作图标、调整画质、续渲或编码时，读[渲染与视频](references/render.md)。
 
+## 渲染设备
+
+试渲、单帧、动画和续渲默认只用 GPU。即使工程保存为 CPU 或使用 `--factory-startup`，也要在加载工程、选定场景和引擎后，按[渲染与视频](references/render.md)运行 `scripts/gpu.py`。自写渲染脚本遵守同一要求。不要自动切换到 CPU 或启用 CPU 与 GPU 混合渲染。
+
+GPU 不可用、报错、停滞或日志显示 CPU 路径追踪时，暂停后续渲染，先查内存压力和 Metal 状态。说明排查结果和影响，只有用户明确确认本次任务可用 CPU 后才能切换。超时、重试失败或用户未回复都不代表同意。
+
 ## 复用、重试与交付
 
 - 接手或续做时先核对当前工程、已有产物和最近的校验结果。输入、依赖和相关设置未变且结果有效时沿用已有结论，只复查改动影响的部分。只查看现有效果时直接打开对应图片。
@@ -50,8 +56,8 @@ blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/asset.py
 blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/asset.py -- --collection Prop --glb "$out/case.glb"
 
 # 仅制作转台视频时执行。先检查第 1 帧，再补齐余帧
-blender -b --factory-startup -Y "$src" -o "$out/frames/frame_####" -F PNG -x 1 -f 1
-blender -b --factory-startup -Y "$src" -o "$out/frames/frame_####" -F PNG -x 1 -s 2 -e 96 -j 1 -a
+blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/gpu.py -o "$out/frames/frame_####" -F PNG -x 1 -f 1
+blender -b --factory-startup -Y "$src" --python-exit-code 1 -P scripts/gpu.py -o "$out/frames/frame_####" -F PNG -x 1 -s 2 -e 96 -j 1 -a
 python3 scripts/encode.py "$out/frames" "$out/case.mp4" --fps 24 --end 96
 ```
 

@@ -11,24 +11,43 @@
 - 多机位或跨会话任务沿用现有日志或简表，按机位和帧记录工程版本、素材、渲染参数、输出路径和验证状态。中断后先确认原进程是否仍在运行，再检查文件能否解码、尺寸及参数是否匹配，只补缺失、损坏或受改动影响的结果。
 - 做前后对比时固定相机、帧和非测试参数。已有基准图符合条件就直接复用。保留对照所需的版本至验收结束，再按入口的清理规则处理。
 
-## 低成本预览
+## GPU 选择与故障排查
 
-以下用 Cycles 以原尺寸的 50% 和场景采样上限 4检查构图。先将 `frame` 设为工程里要检查的实际帧号。修改只在当前进程生效。保留原引擎时去掉 `-E CYCLES` 和采样赋值。避免用预览画质判断最终噪点。
+在技能目录执行 `gpu="$PWD/scripts/gpu.py"`，切换工作目录后仍使用这个绝对路径。加载工程并选好场景、引擎后，在触发渲染前执行 `--python-exit-code 1 -P "$gpu"`。失败即停止，不去掉检查重跑。Cycles 在 Mac 上只启用 Metal GPU，其他平台选择可用的 GPU 后端。EEVEE 保留原引擎。设置仅对当前进程生效，不写回用户偏好或已有工程。
+
+自写脚本在调用 `bpy.ops.render.render()` 前用 `runpy.run_path(gpu, run_name="__main__")` 执行同一检查（先导入 `runpy`，`gpu` 为脚本绝对路径）。之后不要覆盖设备设置。切换场景或引擎后重新检查。首帧加 `--debug-cycles`，核对日志中 `Path tracing on:` 的实际设备。CPU 参与场景准备或降噪不能证明路径追踪用了 CPU。
+
+出现异常时暂停后续任务，保留日志。Mac 上间隔数秒重复检查，结合渲染进度判断。
 
 ```bash
-blender -b --factory-startup -Y "$src" -E CYCLES --python-exit-code 1 \
+memory_pressure -Q
+sysctl vm.swapusage
+ps -axo pid,etime,rss,pcpu,comm | grep -i '[b]lender'
+ioreg -r -c AGXAccelerator -l | grep -oE '"(Device|Renderer|Tiler) Utilization %"=[0-9]+'
+```
+
+检查交换空间用量是否持续上升、是否有并发任务。对照设备名称、Metal 报错、采样进度和 GPU 利用率，必要时对目标进程执行 `sample "$pid" 1` 查看等待位置。单次利用率为零、统计缺失或占用统一内存都不足以判定 GPU 故障。其他平台检查对应的 GPU 后端。
+
+资源允许时用最小场景验证 GPU，再按任务要求复测原场景。仍无法继续时，告知用户已查到的现象、尚未确定的原因和拟使用 CPU 的范围，等待明确确认。获准且内存足够后，仅在本次获准的 Cycles 命令中将 `-P "$gpu"` 换为 `--python-expr 'import bpy; bpy.context.scene.cycles.device="CPU"'`，不得修改全局偏好。未获确认时保持暂停。
+
+## 低成本预览
+
+以下用 Cycles 以原尺寸的 50% 和场景采样上限 4 检查构图。先将 `frame` 设为工程里要检查的实际帧号。修改只在当前进程生效。保留原引擎时去掉 `-E CYCLES` 和采样赋值。避免用预览画质判断最终噪点。
+
+```bash
+blender -b --factory-startup -Y "$src" -E CYCLES --python-exit-code 1 -P "$gpu" \
   --python-expr 'import bpy; s=bpy.context.scene; s.render.resolution_percentage=50; s.cycles.samples=4' \
   -o "$out/preview_####" -F PNG -x 1 -f "${frame:?请先设置预览帧号}"
 ```
 
-画面全黑先检查活动相机、照明、物体能否参与渲染和相机裁剪范围。构图正确但颜色不对时核对色彩管理、贴图色彩空间和合成节点。预览设置只在当前进程或副本生效。切换 CPU 前确认系统内存足够，正式对照保持渲染条件一致。
+画面全黑先检查活动相机、照明、物体能否参与渲染和相机裁剪范围。构图正确但颜色不对时核对色彩管理、贴图色彩空间和合成节点。预览设置只在当前进程或副本生效。正式对照保持渲染条件一致。
 
 ## 透明道具图标
 
 同样按实际机位设置 `frame`。
 
 ```bash
-blender -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 \
+blender -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 -P "$gpu" \
   --python-expr 'import bpy; r=bpy.context.scene.render; r.film_transparent=True; r.image_settings.color_mode="RGBA"; r.resolution_x=r.resolution_y=512; r.resolution_percentage=100' \
   -o "$out/icon_####" -x 1 -f "${frame:?请先设置图标帧号}"
 ```
@@ -41,10 +60,10 @@ blender -b --factory-startup -Y "$src" -F PNG --python-exit-code 1 \
 
 ```bash
 # 只补缺失的帧，下例假定第 8、13 至 16 帧缺失
-blender -b --factory-startup -Y "$src" -o "$out/frames/frame_####" -F PNG -x 1 -f 8,13..16
+blender -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -f 8,13..16
 
 # 从第 49 帧续渲至 96 帧。确认这个范围没有需要保留的帧
-blender -b --factory-startup -Y "$src" -o "$out/frames/frame_####" -F PNG -x 1 -s 49 -e 96 -j 1 -a
+blender -b --factory-startup -Y "$src" --python-exit-code 1 -P "$gpu" -o "$out/frames/frame_####" -F PNG -x 1 -s 49 -e 96 -j 1 -a
 ```
 
 物理模拟先烘焙并检查缓存后再跳帧。参数、素材或工程改变后换新目录，避免混用两次输出。`-j 1` 表示逐帧渲染，跳帧预览不能当成连续序列直接交给编码脚本。
