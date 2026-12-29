@@ -57,7 +57,9 @@
 
 ## 动画、续渲和缺帧
 
-将相机轨迹、关键帧和机位切换保存在独立的 `.blend` 工程中，复用前检查首尾帧和转场。正式渲染固定分辨率、色彩管理和采样，保留实际帧率 `fps / fps_base`。循环示例见[补给箱与转台](turntable.md)。
+将相机轨迹、关键帧和机位切换保存在独立的 `.blend` 工程中，复用前检查首尾帧和转场。
+
+使用驱动器时，先在与正式任务相同的启动选项下测试一个代表性部件。核对变量路径和表达式，用 `scene.frame_set()` 切到起点、中间和终点，读取求值后的属性或变换，与预期比较。即使脚本正常退出，驱动失效、部件未动或位置异常也要先修正，再批量生成。正式渲染固定分辨率、色彩管理和采样，保留实际帧率 `fps / fps_base`。循环示例见[补给箱与转台](turntable.md)。
 
 默认在 Spark 上用一条命令逐帧保存 PNG，全部成功后自动[合成并核验 MP4](#合成与核验)。启动前核对编码依赖，按工程设置首帧 `start`、末帧 `end` 和实际帧率 `fps`。以下命令用于新任务，续渲时只补缺帧。
 
@@ -80,7 +82,9 @@ mkdir "$out/frames" &&
 
 ## 合成与核验
 
-从序列合成视频时，编码脚本需要系统 Python 3、带 libx264 的 FFmpeg 和 ffprobe。将 `encoder` 设为执行主机上 [encode.py](../scripts/encode.py) 的绝对路径。脚本接收非负起始帧、包含末帧的范围和帧率。文件名格式为 `frame_0001.png`。先检查缺帧和空文件，再调用 FFmpeg，最后用 ffprobe 核对帧数与帧率。输入应为同尺寸、已确定背景的普通 SDR 图片。奇数宽高会向右或向下补齐至偶数。默认输出无声 MP4，不会带入工程音轨。
+Spark 使用 APT 管理的 `/usr/bin/ffmpeg` 和 `/usr/bin/ffprobe`。在实际编码环境中用 `command -v ffmpeg ffprobe` 核对路径，分别检查版本，用 `ffmpeg -hide_banner -encoders` 确认有 `libx264`。不要从项目目录加载旧工具或注入临时动态库。缺失时先检查环境变量和 APT 安装状态。获准安装时先用 `apt-get -s --no-install-recommends install ffmpeg` 核对变更，再安装并用短序列验证编码和解码。系统工具不列入项目清理清单。
+
+用 Blender 完成镜头、特效和画面合成。系统 Python 3 调用 FFmpeg 编码，ffprobe 检查视频参数。将 `encoder` 设为执行主机上 [encode.py](../scripts/encode.py) 的绝对路径。脚本接收非负起始帧、包含末帧的范围和帧率。文件名格式为 `frame_0001.png`。先检查缺帧和空文件，再调用 FFmpeg，最后用 ffprobe 核对帧数与帧率。输入应为同尺寸、已确定背景的普通 SDR 图片。奇数宽高会向右或向下补齐至偶数。默认输出无声 MP4，不会带入工程音轨。
 
 ```bash
 python3 "$encoder" "$out/frames" "$out/turntable.mp4" --start 1 --end 96 --fps 24 --crf 18
